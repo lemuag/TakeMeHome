@@ -48,39 +48,15 @@ white-space:nowrap;-webkit-tap-highlight-color:transparent;-webkit-appearance:no
 }
 .chip-add:active{border-color:#58A6FF;color:#58A6FF}
 .addr-info{font-size:11px;color:#484F58;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:16px}
-/* Guía: flechas + círculo */
-:root{--s:min(26vw,100px)}
-.guide{
-display:grid;grid-template-columns:1fr auto 1fr;grid-template-rows:auto auto;
-align-items:center;justify-items:center;width:100%;gap:8px 10px;
+/* Flecha única central */
+.guide{display:flex;justify-content:center;align-items:center;width:100%;padding:6px 0}
+#arrow{
+width:min(64vw,270px);height:min(64vw,270px);
+fill:#21262D;stroke:#30363D;stroke-width:.6;stroke-linejoin:round;
+opacity:.35;transform:rotate(0deg);
+transition:transform .12s linear,fill .2s ease,opacity .2s ease;
 }
-.arr{width:var(--s);height:var(--s);fill:#21262D;stroke:#30363D;stroke-width:1;
-opacity:0;transform:rotate(var(--r,0deg));
-transition:fill .2s ease,transform .2s ease,stroke .2s ease,opacity .2s ease;}
-.arr.on{opacity:1;transform:rotate(var(--r,0deg)) scale(1.1);stroke:rgba(255,255,255,.55)}
-#arr-ul{grid-column:1;grid-row:1;--r:-45deg}
-#arr-f {grid-column:2;grid-row:1;--r:0deg}
-#arr-ur{grid-column:3;grid-row:1;--r:45deg}
-#arr-l {grid-column:1;grid-row:2;--r:-90deg}
-#det{display:none}
-#arr-r {grid-column:3;grid-row:2;--r:90deg}
-/* Circle */
-@keyframes beat{
-0%,100%{transform:scale(1); box-shadow:0 0 0 3px var(--ring,rgba(72,79,88,.3))}
-50% {transform:scale(1.07);box-shadow:0 0 0 10px rgba(0,0,0,0)}
-}
-#det{
-width:110px;height:110px;border-radius:50%;flex-shrink:0;
-animation:beat var(--pd,4s) ease-in-out infinite;
-transition:background-color .22s ease,border-color .22s ease;
-border:2px solid #30363D;background:#21262D;
-display:flex;align-items:center;justify-content:center;
-}
-#det-pct{
-color:rgba(255,255,255,.92);font-weight:700;font-variant-numeric:tabular-nums;
-transition:font-size .3s ease,opacity .3s;text-shadow:0 1px 4px rgba(0,0,0,.4);
-font-size:0px;opacity:0;
-}
+#arrow.on{opacity:1;stroke:rgba(255,255,255,.5)}
 /* Pills */
 .pills{display:flex;gap:6px;width:100%}
 .pill{flex:1;border-radius:20px;padding:7px 11px;font-size:11px;
@@ -115,12 +91,7 @@ transition:transform .1s,background .3s;flex-shrink:0;
 <div class="wrap">
 <h1>Take Me Home</h1>
 <div class="guide">
-<svg class="arr" id="arr-ul" viewBox="0 0 24 24" aria-label="Izquierda arriba"><path d="M12 3 L20 12 H15 V21 H9 V12 H4 Z" stroke-linejoin="round"/></svg>
-<svg class="arr" id="arr-f" viewBox="0 0 24 24" aria-label="Recto"><path d="M12 3 L20 12 H15 V21 H9 V12 H4 Z" stroke-linejoin="round"/></svg>
-<svg class="arr" id="arr-ur" viewBox="0 0 24 24" aria-label="Derecha arriba"><path d="M12 3 L20 12 H15 V21 H9 V12 H4 Z" stroke-linejoin="round"/></svg>
-<svg class="arr" id="arr-l" viewBox="0 0 24 24" aria-label="Izquierda"><path d="M12 3 L20 12 H15 V21 H9 V12 H4 Z" stroke-linejoin="round"/></svg>
-<div id="det"><span id="det-pct"></span></div>
-<svg class="arr" id="arr-r" viewBox="0 0 24 24" aria-label="Derecha"><path d="M12 3 L20 12 H15 V21 H9 V12 H4 Z" stroke-linejoin="round"/></svg>
+<svg id="arrow" viewBox="0 0 24 24" aria-label="Dirección hacia el destino"><path d="M12 2 L21 12 H15.5 V22 H8.5 V12 H3 Z"/></svg>
 </div>
 <div class="fabs-row">
 <button class="fab" id="btn-act" onclick="activateReal()" title="Activar Geolocalizador">🧭</button>
@@ -171,57 +142,30 @@ function getH(){
 if(tBearing===null)return null;
 return Math.max(0,Math.min(1,1-Math.abs(((uHead-tBearing+540)%360)-180)/180));
 }
-// ── Flechas ───────────────────────────────────────────────────────────────────
-// Ángulo hacia el destino respecto a donde apunta el móvil: >0 = a la derecha, <0 = a la izquierda
-const FRONT_TOL=22.5; // |ángulo| hasta aquí = recto
-const DIAG_TOL=67.5;  // hasta aquí = diagonal; más allá = izquierda/derecha
+// ── Flecha ────────────────────────────────────────────────────────────────────
+// Ángulo hacia el destino respecto a donde apunta el móvil: 0 = recto, >0 = derecha, <0 = izquierda
+const FRONT_TOL=22.5; // |ángulo| hasta aquí: verde
+const DIAG_TOL=67.5;  // hasta aquí: amarillo; más allá: rojo
 function relAngle(){
 if(tBearing===null)return null;
 return((tBearing-uHead+540)%360)-180;
 }
-function setArrows(rgb){
-const ids={f:'arr-f',ul:'arr-ul',ur:'arr-ur',l:'arr-l',r:'arr-r'};
-let lit=null;
-if(rgb){
-const a=relAngle(),m=Math.abs(a),right=a>0;
-if(m<=FRONT_TOL)lit='f';
-else if(m<=DIAG_TOL)lit=right?'ur':'ul';
-else lit=right?'r':'l';
-}
-// Color por zona: verde = recto, amarillo = diagonal, rojo = izquierda/derecha
-const col=lit==='f'?GRN:((lit==='ul'||lit==='ur')?AMB:RED);
-for(const k in ids){
-const el=document.getElementById(ids[k]);
-if(k===lit){el.classList.add('on');el.style.fill=`rgb(${col})`;}
-else{el.classList.remove('on');el.style.fill='';}
-}
+let arrRot=0; // rotación acumulada, para que la flecha gire siempre por el camino corto
+function setArrow(a){
+const el=document.getElementById('arrow');
+if(a===null){el.classList.remove('on');el.style.fill='';return;}
+arrRot+=((a-arrRot)%360+540)%360-180;
+el.style.transform=`rotate(${arrRot}deg)`;
+const m=Math.abs(a);
+const col=m<=FRONT_TOL?GRN:(m<=DIAG_TOL?AMB:RED);
+el.style.fill=`rgb(${col})`;
+el.classList.add('on');
 }
 // ── UI ────────────────────────────────────────────────────────────────────────
 function upd(){
 const h=getH();
-const det=document.getElementById('det');
-const pct=document.getElementById('det-pct');
-if(h===null){
-det.style.backgroundColor='#21262D';
-det.style.border='2px solid #30363D';
-det.style.setProperty('--pd','4s');
-det.style.setProperty('--ring','rgba(72,79,88,.3)');
-pct.style.fontSize='0px';pct.style.opacity='0';pct.textContent='';
-setArrows(null);
-return;
-}
-const rgb=getRGB(h);
-const brd=rgb.map(v=>Math.min(255,v+45));
-det.style.backgroundColor=`rgb(${rgb})`;
-det.style.border=`2px solid rgba(${brd},.8)`;
-det.style.setProperty('--ring',`rgba(${rgb},.6)`);
-det.style.setProperty('--pd',`${Math.round(280+(1-h)*1720)}ms`);
-setArrows(rgb);
-// Porcentaje proporcional en blanco
-const pctVal=Math.round(h*100);
-pct.textContent=pctVal+'%';
-pct.style.fontSize=Math.round(12+h*18)+'px';
-pct.style.opacity='1';
+if(h===null){setArrow(null);return;}
+setArrow(relAngle());
 // Distancia
 if(pos&&tLat){
 const d=hDist(pos.lat,pos.lon,tLat,tLon);
